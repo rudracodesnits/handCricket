@@ -1,0 +1,341 @@
+/* ================================================================
+   Hand Cricket – Global Styles
+   Dark neon glassmorphic theme
+================================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Orbitron:wght@400;700;900&display=swap');
+
+/* ── CSS Variables ─────────────────────────────────────────── */
+:root {
+  --bg-primary:    #070b14;
+  --bg-secondary:  #0d1526;
+  --bg-card:       rgba(255,255,255,0.04);
+  --bg-glass:      rgba(255,255,255,0.07);
+
+  --accent-cyan:   #00e5ff;
+  --accent-green:  #00ff9d;
+  --accent-gold:   #ffd700;
+  --accent-magenta:#ff00cc;
+  --accent-red:    #ff3860;
+  --accent-orange: #ff8c00;
+
+  --text-primary:  #f0f4ff;
+  --text-secondary:#8899bb;
+  --text-muted:    #445577;
+
+  --glow-cyan:     0 0 20px #00e5ff88, 0 0 40px #00e5ff44;
+  --glow-green:    0 0 20px #00ff9d88, 0 0 40px #00ff9d44;
+  --glow-gold:     0 0 20px #ffd70088, 0 0 40px #ffd70044;
+  --glow-magenta:  0 0 20px #ff00cc88, 0 0 40px #ff00cc44;
+  --glow-red:      0 0 20px #ff386088, 0 0 40px #ff386044;
+
+  --radius-sm:  8px;
+  --radius-md:  14px;
+  --radius-lg:  20px;
+  --radius-xl:  28px;
+
+  --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ── Base Reset ────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Outfit', system-ui, sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Scrollbar ─────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-secondary); }
+::-webkit-scrollbar-thumb { background: var(--accent-cyan); border-radius: 99px; }
+
+/* ── Typography helpers ────────────────────────────────────── */
+.font-orbitron { font-family: 'Orbitron', monospace; }
+
+/* ── Glass card ────────────────────────────────────────────── */
+.glass-card {
+  background: var(--bg-glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: var(--radius-lg);
+}
+
+/* ── Gradient text ─────────────────────────────────────────── */
+.gradient-text-cyan {
+  background: linear-gradient(135deg, var(--accent-cyan), #0080ff);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.gradient-text-gold {
+  background: linear-gradient(135deg, var(--accent-gold), var(--accent-orange));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.gradient-text-green {
+  background: linear-gradient(135deg, var(--accent-green), #00ccaa);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ── Animated starfield background ────────────────────────── */
+.starfield {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.star {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  background: white;
+  border-radius: 50%;
+  opacity: 0;
+  animation: twinkle var(--duration) var(--delay) infinite;
+}
+
+@keyframes twinkle {
+  0%, 100% { opacity: 0; transform: scale(1); }
+  50%       { opacity: var(--max-opacity); transform: scale(1.5); }
+}
+
+/* ── Floating particles ────────────────────────────────────── */
+.particle {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+/* ── Neon button base ──────────────────────────────────────── */
+.btn-neon {
+  position: relative;
+  padding: 0.6rem 1.5rem;
+  border: 2px solid var(--accent-cyan);
+  border-radius: var(--radius-md);
+  background: rgba(0,229,255,0.08);
+  color: var(--accent-cyan);
+  font-family: 'Outfit', sans-serif;
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: var(--transition);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  overflow: hidden;
+}
+.btn-neon::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, transparent 40%, rgba(0,229,255,0.15) 100%);
+  opacity: 0;
+  transition: var(--transition);
+}
+.btn-neon:hover {
+  box-shadow: var(--glow-cyan);
+  transform: translateY(-2px);
+}
+.btn-neon:hover::before { opacity: 1; }
+.btn-neon:active { transform: scale(0.96) translateY(0); }
+
+.btn-neon.gold {
+  border-color: var(--accent-gold);
+  background: rgba(255,215,0,0.08);
+  color: var(--accent-gold);
+}
+.btn-neon.gold:hover { box-shadow: var(--glow-gold); }
+
+.btn-neon.green {
+  border-color: var(--accent-green);
+  background: rgba(0,255,157,0.08);
+  color: var(--accent-green);
+}
+.btn-neon.green:hover { box-shadow: var(--glow-green); }
+
+.btn-neon.red {
+  border-color: var(--accent-red);
+  background: rgba(255,56,96,0.08);
+  color: var(--accent-red);
+}
+.btn-neon.red:hover { box-shadow: var(--glow-red); }
+
+.btn-neon:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+/* ── Hand number buttons ───────────────────────────────────── */
+.hand-btn {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 2px solid rgba(0,229,255,0.4);
+  background: rgba(0,229,255,0.06);
+  color: var(--text-primary);
+  font-size: 1.5rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: var(--transition);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  user-select: none;
+  font-family: 'Orbitron', monospace;
+}
+.hand-btn:hover {
+  border-color: var(--accent-cyan);
+  background: rgba(0,229,255,0.15);
+  box-shadow: var(--glow-cyan);
+  transform: scale(1.12);
+}
+.hand-btn:active { transform: scale(0.93); }
+.hand-btn.selected {
+  border-color: var(--accent-gold);
+  background: rgba(255,215,0,0.15);
+  box-shadow: var(--glow-gold);
+}
+.hand-btn:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+/* ── Momentum bar ──────────────────────────────────────────── */
+.momentum-bar-track {
+  height: 8px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.momentum-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--accent-cyan), var(--accent-magenta));
+  transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 0 10px var(--accent-cyan);
+}
+.momentum-bar-fill.overdrive {
+  background: linear-gradient(90deg, var(--accent-magenta), var(--accent-cyan));
+  animation: overdrivePulse 0.6s ease-in-out infinite alternate;
+}
+@keyframes overdrivePulse {
+  from { box-shadow: 0 0 10px var(--accent-magenta); opacity: 0.9; }
+  to   { box-shadow: 0 0 30px var(--accent-magenta), 0 0 60px var(--accent-cyan); opacity: 1; }
+}
+
+/* ── Scoreboard ────────────────────────────────────────────── */
+.scoreboard {
+  background: linear-gradient(135deg, rgba(0,229,255,0.05), rgba(0,255,157,0.05));
+  border: 1px solid rgba(0,229,255,0.2);
+  border-radius: var(--radius-lg);
+  padding: 1rem 1.5rem;
+}
+
+/* ── Ball history pills ────────────────────────────────────── */
+.ball-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 0.7rem;
+  font-weight: 700;
+  border: 2px solid transparent;
+}
+.ball-pill.wicket { background: rgba(255,56,96,0.2); border-color: var(--accent-red); color: var(--accent-red); }
+.ball-pill.boundary { background: rgba(255,215,0,0.2); border-color: var(--accent-gold); color: var(--accent-gold); }
+.ball-pill.dot { background: rgba(255,255,255,0.05); border-color: var(--text-muted); color: var(--text-muted); }
+.ball-pill.run { background: rgba(0,255,157,0.1); border-color: var(--accent-green); color: var(--accent-green); }
+.ball-pill.free_hit_wicket { background: rgba(0,229,255,0.15); border-color: var(--accent-cyan); color: var(--accent-cyan); }
+
+/* ── Overdrive overlay ─────────────────────────────────────── */
+.overdrive-bg {
+  animation: overdriveGlow 0.8s ease-in-out infinite alternate;
+}
+@keyframes overdriveGlow {
+  from { box-shadow: inset 0 0 60px rgba(0,229,255,0.06); }
+  to   { box-shadow: inset 0 0 100px rgba(255,0,204,0.1); }
+}
+
+/* ── Screen shake ──────────────────────────────────────────── */
+@keyframes screenShake {
+  0%,100% { transform: translate(0,0) rotate(0); }
+  10%     { transform: translate(-8px,-4px) rotate(-1deg); }
+  20%     { transform: translate(8px,4px) rotate(1deg); }
+  30%     { transform: translate(-6px,6px) rotate(0); }
+  40%     { transform: translate(6px,-6px) rotate(-0.5deg); }
+  50%     { transform: translate(-4px,4px) rotate(0.5deg); }
+  60%     { transform: translate(4px,-4px) rotate(0); }
+}
+.screen-shake { animation: screenShake 0.5s ease-in-out; }
+
+/* ── Responsive layout ─────────────────────────────────────── */
+.game-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+  padding: 1rem;
+  max-width: 1200px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .game-layout {
+    grid-template-columns: 280px 1fr;
+    padding: 1.5rem;
+    gap: 2rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .game-layout {
+    grid-template-columns: 300px 1fr 260px;
+    padding: 2rem;
+  }
+}
+
+/* ── Utils ─────────────────────────────────────────────────── */
+.text-center { text-align: center; }
+.flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.flex-col { flex-direction: column; }
+.gap-1 { gap: 0.5rem; }
+.gap-2 { gap: 1rem; }
+.gap-3 { gap: 1.5rem; }
+.w-full { width: 100%; }
+.mt-1 { margin-top: 0.5rem; }
+.mt-2 { margin-top: 1rem; }
+.mt-3 { margin-top: 1.5rem; }
+.p-1 { padding: 0.5rem; }
+.p-2 { padding: 1rem; }
+.p-3 { padding: 1.5rem; }

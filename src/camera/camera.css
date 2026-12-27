@@ -1,0 +1,284 @@
+.camera {
+  position: relative;
+  width: min(1040px, 96%);
+  margin: 2vh auto;
+  text-align: center;
+  display: grid;
+  gap: 0.85rem;
+  overflow-wrap: anywhere;
+}
+.camera section {
+  padding: clamp(0.55rem, 1.6vw, 1.15rem);
+  min-width: 0;
+}
+.camera h2,
+.camera h3 {
+  font:
+    800 clamp(1rem, 2.3vw, 1.45rem) Orbitron,
+    monospace;
+}
+.camera h3,
+.camera b {
+  color: var(--accent-cyan);
+}
+.camera small,
+.camera .privacy,
+.guide p {
+  color: #b1c1dd;
+  font-size: 0.87rem;
+}
+.camera .top,
+.camera .controls,
+.scores,
+.history,
+.result {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+}
+.camera .top,
+.scores {
+  justify-content: space-between;
+}
+.camera .top {
+  border-bottom: 1px solid #ffffff26;
+  padding-bottom: 0.7rem;
+}
+.camera .minor,
+.camera select,
+.camera input:not([type='checkbox']) {
+  background: #0a152a;
+  color: #daeeff;
+  border: 1px solid #6688aa70;
+  border-radius: 10px;
+  padding: 0.55rem 0.85rem;
+  font: inherit;
+  max-width: 100%;
+}
+.camera button,
+.camera select {
+  cursor: pointer;
+}
+.camera button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.camera .minor:hover {
+  color: cyan;
+  border-color: cyan;
+}
+.panels,
+.practice,
+.join,
+.join label,
+.match,
+.camera header {
+  display: grid;
+  gap: 0.6rem;
+}
+.panels {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.practice {
+  width: min(100%, 640px);
+  margin: auto;
+}
+.join {
+  align-content: center;
+  text-align: left;
+  gap: 1.2rem;
+}
+.camera header {
+  gap: 0.2rem;
+  margin-bottom: 0.6rem;
+}
+.feed {
+  position: relative;
+  background: radial-gradient(ellipse, #12304c, #060d1a);
+  aspect-ratio: 4/3;
+  max-height: 45svh;
+  margin: auto;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid #25ebff66;
+  max-width: 100%;
+}
+.feed video,
+.feed canvas,
+.feed aside {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.local video,
+.local canvas {
+  transform: scaleX(-1);
+}
+.local i {
+  position: absolute;
+  inset: 8% 20%;
+  border: 2px dashed #ffffff60;
+  border-radius: 30%;
+}
+.feed aside,
+.feed strong {
+  display: grid;
+  place-items: center;
+  background: #0e1c32;
+}
+.feed strong {
+  position: absolute;
+  bottom: 4%;
+  right: 4%;
+  border-radius: 12px;
+  color: var(--accent-green);
+  padding: 0.3em;
+  font:
+    900 clamp(1.4rem, 4vw, 3rem) Orbitron,
+    monospace;
+}
+.panels p,
+.practice p,
+.camera .controls,
+.match button,
+.guide p {
+  margin-block: 0.55rem;
+}
+.camera .good,
+.guide .active {
+  color: var(--accent-green);
+}
+.guide > div {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+.guide span {
+  flex: 1 1 95px;
+  background: #091629;
+  padding: 0.55rem;
+  border-radius: 10px;
+  border: 1px solid #fff2;
+  font-size: 0.85rem;
+}
+.guide b {
+  display: block;
+  font:
+    800 1.4rem Orbitron,
+    monospace;
+}
+.guide .active {
+  border-color: currentColor;
+  box-shadow: 0 0 14px #00ff9d30;
+}
+.match {
+  border-color: #00e5ff55;
+  overflow: hidden;
+}
+.match .count,
+.match .result h2 {
+  font-size: clamp(1.6rem, 4vw, 3rem);
+  color: var(--accent-gold);
+  text-shadow: var(--glow-gold);
+}
+.result b {
+  font-size: 1.6rem;
+}
+.result b:nth-child(2) {
+  order: 3;
+}
+.camera .out,
+.result.out h2 {
+  color: var(--accent-red);
+  text-shadow: var(--glow-red);
+}
+.history span {
+  background: #ffffff12;
+  padding: 0.3rem;
+  border-radius: 50%;
+  width: 1.8rem;
+}
+@media (max-width: 650px) {
+  .camera {
+    gap: 0.45rem;
+    margin: 1vh auto;
+  }
+  .panels:has(.join) {
+    grid-template-columns: 1fr;
+  }
+  .camera .top,
+  .scores {
+    justify-content: center;
+  }
+  .camera .top h2 {
+    font-size: 0.9rem;
+  }
+  .camera .controls,
+  .camera small,
+  .camera .privacy,
+  .panels {
+    font-size: 0.78rem;
+  }
+  .camera .minor {
+    padding: 0.42rem;
+  }
+  .scores > div:first-child {
+    max-width: 42%;
+  }
+  .history {
+    gap: 0.15rem;
+  }
+  .history span {
+    width: 1.2rem;
+    padding: 0.15rem;
+    font-size: 0.78rem;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .camera {
+    margin: auto;
+    gap: 0.25rem;
+  }
+  .camera section {
+    padding: 0.35rem;
+  }
+  .camera .match {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .camera .top {
+    padding: 0;
+  }
+  .feed {
+    max-height: 39svh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .camera *,
+  .star {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.result b {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+}
+.result b:nth-child(2) svg {
+  transform: scaleX(-1);
+}
+.guide svg {
+  display: block;
+  margin: auto;
+  color: #a6d7e4;
+}
+.guide .active svg {
+  color: var(--accent-green);
+}
