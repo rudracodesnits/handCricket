@@ -64,7 +64,11 @@ See [Render Free limits](https://render.com/docs/free) and [WebSockets](https://
 
 The default free STUN URI is `stun:stun.cloudflare.com:3478`. Override with VITE_STUN_URL at build time if necessary. Direct video may fail across restrictive networks. Both users can still play with local tracking and server scoring.
 
-TURN is disabled by default. [Cloudflare pricing](https://developers.cloudflare.com/realtime/turn/faq/) includes a usage allowance and potential overage charges. Only configure a relay if account terms and spending limits are acceptable. No billing is enabled by this project.
+TURN is disabled by default. Choose one provider.
+
+**Metered Free** — Open Developers in the [Metered dashboard](https://dashboard.metered.ca/). In Render → Environment, set METERED_DOMAIN to the Metered hostname alone (such as handcricket-rudra.metered.live) and METERED_SECRET_KEY to the Developers secret key. Save and deploy. Keep the secret out of Git and Vite. The server [creates temporary credentials](https://www.metered.ca/docs/turn-rest-api/post-create-credential/) for connected seats and uses Metered's global relay endpoints. Metered takes precedence when configured. Check Usage analytics after testing across networks. If the free quota runs out, remote video may stop until renewal. Local gestures and scoring remain available.
+
+**Cloudflare** — [Cloudflare pricing](https://developers.cloudflare.com/realtime/turn/faq/) includes a usage allowance and potential overage charges. Only configure a relay if account terms and spending limits are acceptable. No billing is enabled by this project.
 
 1. In Cloudflare Realtime TURN, create a [TURN key and its associated API token](https://developers.cloudflare.com/realtime/turn/generate-credentials/). Do not use a global account API key.
 2. In the Render service Environment settings, add TURN_KEY_ID and TURN_KEY_API_TOKEN as server secrets and redeploy. Never prefix secrets with VITE_. For local testing export the two variables to the Node process. Node does not read Vite's .env.local.
