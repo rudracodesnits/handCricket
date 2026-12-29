@@ -4,7 +4,7 @@ import { timing, type State } from '../../shared/protocol'
 import { ScoreNumber } from '../components/shared/SharedComponents'
 import type { useMatch } from './useMatch'
 
-export function Arena({ match, state: s }: { match: ReturnType<typeof useMatch>; state: State }) {
+export function Arena({ match, state: s, tracking }: { match: ReturnType<typeof useMatch>; state: State; tracking: boolean }) {
   const { socket, seat, connected, now, locked } = match
   const me = s.players[seat],
     score = s.scores[s.innings],
@@ -114,7 +114,7 @@ export function Arena({ match, state: s }: { match: ReturnType<typeof useMatch>;
             {canReady && (
               <button
                 className="btn-neon green"
-                disabled={!me.camera}
+                disabled={!me.camera || !tracking}
                 onClick={() => socket.emit('ready', !me.ready)}
               >
                 {me.ready ? 'Unready' : finished ? 'Rematch' : 'Ready'}

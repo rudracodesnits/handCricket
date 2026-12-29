@@ -5,6 +5,7 @@ export function useCamera(onFrame: (value: number | null, time: number) => void)
   const video = useRef<HTMLVideoElement>(null),
     canvas = useRef<HTMLCanvasElement>(null)
   const [stream, setStream] = useState<MediaStream>()
+  const [tracking, setTracking] = useState(false)
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([])
   const [device, setDevice] = useState('')
   const [attempt, restart] = useState(0)
@@ -31,6 +32,7 @@ export function useCamera(onFrame: (value: number | null, time: number) => void)
       if (closed) return
       stop()
       setStatus(message)
+      setTracking(false)
       setStream(undefined)
       setReading({ value: null, hint: 'Camera offline' })
     }
@@ -56,6 +58,7 @@ export function useCamera(onFrame: (value: number | null, time: number) => void)
         player.srcObject = source
         await player.play()
         if (closed) return
+        setStream(source)
         setStatus('Camera allowed · Loading hand model…')
         setDevices(
           (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput'),
@@ -101,7 +104,7 @@ export function useCamera(onFrame: (value: number | null, time: number) => void)
           if (!document.hidden && performance.now() - last > 5000)
             fail('Video stalled. Retry the camera.')
         }, 1000)
-        setStream(source)
+        setTracking(true)
         setStatus('Camera active')
       } catch {
         fail('Hand model failed. Check your connection and retry.')
@@ -111,11 +114,12 @@ export function useCamera(onFrame: (value: number | null, time: number) => void)
     return stop
   }, [attempt, device])
   function retry(id = '') {
+    setTracking(false)
     setStream(undefined)
     setReading({ value: null, hint: 'Starting…' })
     setStatus('Requesting camera access…')
     setDevice(id)
     restart((a) => a + 1)
   }
-  return { video, canvas, devices, stream, status, reading, retry }
+  return { video, canvas, devices, stream, tracking, status, reading, retry }
 }

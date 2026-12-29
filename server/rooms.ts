@@ -174,7 +174,9 @@ export function createServer(port: number, host?: string) {
       if (!seat.ice || seat.ice.expires <= Date.now()) {
         seat.ice = { expires: Date.now() + 1500000, result: relay().catch(() => []) }
       }
-      const result = await seat.ice.result
+      const request = seat.ice
+      const result = await request.result
+      if (!result.length && seat.ice === request) seat.ice = undefined
       if (member() === r && r.seats.every((s) => s.socket?.connected)) callback(result)
     })
     socket.on('signal', (data) => {

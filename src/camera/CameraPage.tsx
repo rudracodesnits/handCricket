@@ -58,6 +58,7 @@ export default function CameraPage({ online, back }: { online: boolean; back: ()
   const { state: s, seat, video, socket, connected, camera: sourceRef, peer } = match
   const camera = useCamera(match.frame)
   const remote = useRef<HTMLVideoElement>(null)
+  const [blocked, setBlocked] = useState<MediaStream>()
   const [name, setName] = useState('')
   const [code, setCode] = useState(new URLSearchParams(location.search).get('room')?.toUpperCase() ?? '')
   useEffect(() => {
@@ -66,7 +67,14 @@ export default function CameraPage({ online, back }: { online: boolean; back: ()
     if (socket.connected && s?.code) socket.emit('camera', !!camera.stream && !document.hidden)
   }, [camera.stream, s?.code, sourceRef, peer, socket])
   useEffect(() => {
-    if (remote.current) remote.current.srcObject = video.stream ?? null
+    const element = remote.current
+    if (!element) return
+    element.srcObject = video.stream ?? null
+    if (!video.stream) return
+    element.muted = true
+    void element.play().catch(() => {
+      if (element.srcObject === video.stream) setBlocked(video.stream)
+    })
   }, [video.stream, s?.code])
   const sharing =
     s &&
@@ -74,6 +82,13 @@ export default function CameraPage({ online, back }: { online: boolean; back: ()
     connected &&
     s.players.length === 2 &&
     s.players.every((p) => p.camera && p.connected)
+  const opponent = s?.players[1 - seat]
+  const waiting = !connected ? 'Reconnecting to room…'
+    : !opponent ? 'Waiting for a friend…'
+    : !opponent.connected ? 'Opponent disconnected'
+    : !camera.stream ? 'Start your camera'
+    : !opponent.camera ? 'Waiting for opponent’s camera'
+    : video.status
   const role = (i: number) =>
     s && s.batter >= 0 ? (s.batter === i ? 'Batting' : 'Bowling') : i === seat ? 'You' : 'Rival'
   return (
@@ -101,13 +116,13 @@ export default function CameraPage({ online, back }: { online: boolean; back: ()
         )}
         {s && s.phase === 'lobby' && <Invite code={s.code} />}
         <p className="privacy">
-          {sharing ? '● Sharing video with your opponent' : '◉ Private preview'} · No microphone or
+          {sharing ? (video.status === 'Connected' ? '● Sharing video with your opponent' : 'Video sharing enabled') : '◉ Private preview'} · No microphone or
           recording.
           {online &&
             !s &&
             ' Joining shares video in the lobby, toss, scored reveals, break and results. Gestures stay private during play.'}
         </p>
-        {s && <Arena match={match} state={s} />}
+        {s && <Arena match={match} state={s} tracking={camera.tracking} />}
         <div className={online ? 'panels' : 'practice'}>
           <section className="glass-card">
             {s && <Label player={s.players[seat]} role={role(seat)} />}
@@ -118,16 +133,26 @@ export default function CameraPage({ online, back }: { online: boolean; back: ()
               <section className="glass-card">
                 <Label player={s.players[1 - seat]} role={role(1 - seat)} />
                 <div className="feed">
-                  <video muted autoPlay playsInline ref={remote} />
+                  <video muted autoPlay playsInline ref={remote} onPlaying={() => setBlocked(undefined)} />
                   {(!sharing || !video.stream) && (
-                    <aside>{!sharesVideo(s.phase) ? '🔒 Private delivery' : video.status}</aside>
+                    <aside>{!sharesVideo(s.phase) ? '🔒 Private delivery' : waiting}</aside>
                   )}
                 </div>
-                <p>{video.status}</p>
-                {video.status === 'Video unavailable' && (
+                <p>{waiting}</p>
+                {sharing && blocked && blocked === video.stream && (
+                  <button className="minor" onClick={() => {
+                    void remote.current?.play().catch(() => socket.emit('relink'))
+                  }}>Play opponent video</button>
+                )}
+                {(video.status === 'Video unavailable' || (opponent?.connected && camera.stream && video.status === 'Video off')) && (
                   <>
-                    <p>Opponent video is offline. Keep playing with your camera or retry video.</p>
-                    <button className="minor" onClick={() => socket.emit('relink')}>
+                    <p>{video.status === 'Video off'
+                      ? 'Keep both game tabs open in the foreground. Check that both cameras are active.'
+                      : 'Opponent video is offline. Keep playing with your camera or retry video.'}</p>
+                    <button className="minor" onClick={() => {
+                      socket.emit('camera', !!camera.stream && !document.hidden)
+                      socket.emit('relink')
+                    }}>
                       Retry video
                     </button>
                   </>

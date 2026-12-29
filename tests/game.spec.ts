@@ -70,7 +70,13 @@ test('two browsers negotiate, gate video and score together', async ({ browser }
       route.fulfill({
         contentType: 'text/javascript',
         body: `
- export async function loadTracker(){return {close(){}}}
+ export async function loadTracker(){
+   if(!sessionStorage.getItem('loaded')){
+     await new Promise(resolve=>window.addEventListener('model-ready',resolve,{once:true}))
+     sessionStorage.setItem('loaded','1')
+   }
+   return {close(){}}
+ }
  export function track(m,v,c,report){
  const id=setInterval(()=>report({value:Number(document.body.dataset.gesture||0),hint:'Fixture'},performance.now()),40)
  return ()=>clearInterval(id)
@@ -87,7 +93,7 @@ test('two browsers negotiate, gate video and score together', async ({ browser }
       await expect(b.getByPlaceholder('6 characters')).toHaveValue(code)
     }
     await p.getByPlaceholder('Your name').fill(i ? 'Bob' : 'Alice')
-    await expect(p.getByText('Camera active')).toBeVisible()
+    await expect(p.getByText(/Loading hand model/)).toBeVisible()
   }
   await b.getByText('Join room').click()
   for (const p of players) {
@@ -101,7 +107,11 @@ test('two browsers negotiate, gate video and score together', async ({ browser }
       )
       .toBeGreaterThan(0)
     await expect.poll(() => remoteIsBlack(p)).toBe(false)
-    await p.getByRole('button', { name: 'Ready', exact: true }).click()
+    const ready = p.getByRole('button', { name: 'Ready', exact: true })
+    await expect(ready).toBeDisabled()
+    await p.evaluate(() => window.dispatchEvent(new Event('model-ready')))
+    await expect(p.getByText('Camera active')).toBeVisible()
+    await ready.click()
   }
   await a.getByText(/won the toss/).waitFor()
   const alice = (await a.getByText(/won the toss/).innerText()).includes('Alice')
