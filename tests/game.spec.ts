@@ -140,6 +140,7 @@ test('two browsers negotiate, gate video and score together', async ({ browser }
       undefined,
       { timeout: 1300, polling: 20 },
     )
+    await expect(a.locator('.gesture-number')).toHaveText('Number ' + n)
     await expect(b.locator('.result')).toHaveCount(0)
     await gesture(b, 2)
     for (const p of players) {

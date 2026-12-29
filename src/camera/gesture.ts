@@ -15,7 +15,9 @@ export const thresholds = {
   thumbOpen: 0.94,
   thumbClosed: 0.79,
   stable: 200,
-  gap: 155,
+  // A 5 fps camera needs 200 ms between samples, plus inference jitter.
+  // Still require three consecutive matching frames and reset after stalls.
+  gap: 350,
 }
 const sub = (a: Point, b: Point) => [a.x - b.x, a.y - b.y, a.z - b.z]
 const dist = (a: Point, b: Point) => Math.hypot(...sub(a, b))
@@ -62,7 +64,8 @@ export function classify(hands: Point[][], aspect = 1): Reading {
           ? '0'
           : '?'
   }
-  if (mask.includes('?')) return invalid('Hand detected · Hold steady')
+  if (thumb === '?') return invalid('Spread your thumb out or tuck it against your palm')
+  if (mask.includes('?')) return invalid('Fully straighten or fold each finger')
   const value = mask === '10000' ? 6 : [...mask].filter((digit) => digit === '1').length
   return { value, hint: value ? 'Gesture recognized' : 'Ready to play' }
 }

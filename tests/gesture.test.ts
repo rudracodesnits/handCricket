@@ -63,3 +63,13 @@ test('stability rejects single frames, gaps, flicker and duplicates', () => {
   assert.equal(s.sample('b', 2, 510).stable, null)
   assert.equal(s.sample('b', 2, 890).stable, null)
 })
+test('slow video confirms three matching samples but resets after a stalled frame', () => {
+  const s = new Stability()
+  assert.equal(s.sample('preview', 6, 0).stable, null)
+  assert.equal(s.sample('preview', 6, 200).stable, null)
+  assert.equal(s.sample('preview', 6, 425).stable, 6)
+  assert.equal(s.sample('preview', 6, 900).stable, null)
+  assert.equal(s.sample('preview', 6, 1100).stable, null)
+  assert.equal(s.sample('preview', null, 1300).stable, null)
+  assert.equal(s.sample('preview', 6, 1500).stable, null)
+})

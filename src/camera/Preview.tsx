@@ -14,8 +14,11 @@ export function Preview({ camera }: { camera: Camera }) {
         <i />
         <strong>{reading.value === 0 ? '✊' : (reading.value ?? '–')}</strong>
       </div>
-      <p className={reading.value !== null ? 'good' : ''}>
-        {reading.hint} {reading.value !== null && ' · Stable'}
+      <p className={reading.value !== null ? 'good' : ''} aria-live="polite">
+        {reading.value !== null && (
+          <strong className="gesture-number">{reading.value === 0 ? 'Fist' : 'Number ' + reading.value}</strong>
+        )}
+        {reading.hint}
       </p>
       <small>{status}</small>
       <div className="controls">
