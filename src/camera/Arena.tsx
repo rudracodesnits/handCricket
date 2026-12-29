@@ -1,10 +1,55 @@
+import { useState } from 'react'
 import { Hand } from './Hand'
 import { motion } from 'framer-motion'
 import { timing, type State } from '../../shared/protocol'
 import { ScoreNumber } from '../components/shared/SharedComponents'
 import type { useMatch } from './useMatch'
 
-export function Arena({ match, state: s, tracking }: { match: ReturnType<typeof useMatch>; state: State; tracking: boolean }) {
+type MatchClient = ReturnType<typeof useMatch>
+type ArenaProps = { match: MatchClient; state: State; tracking: boolean; cameraStatus: string }
+
+function ReadyPanel({ match, state, tracking, cameraStatus }: ArenaProps) {
+  const { socket, seat } = match
+  const me = state.players[seat]
+  const other = state.players[1 - seat]
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState('')
+  const available = tracking && me.camera
+  const rematch = state.phase === 'complete'
+  function confirm() {
+    if (pending || !socket.connected || document.hidden) return
+    setPending(true)
+    setError('')
+    socket.timeout(5000).emit('ready', !me.ready, (err, accepted) => {
+      setPending(false)
+      if (err) setError('Server did not confirm. Check your connection and try again.')
+      else if (!accepted) setError('Camera status changed. Check your preview and try again.')
+    })
+  }
+  const name = other?.name ?? 'your friend'
+  let prompt = 'Both players tap Ready to start the toss.'
+  if (rematch) prompt = 'Both players tap Rematch to play again.'
+  if (state.phase === 'paused') prompt = 'Both players tap Ready to resume.'
+  if (other?.ready) prompt = name + ' is ready. Your turn!'
+  if (me.ready) prompt = 'You’re ready. Waiting for ' + name + '…'
+  if (!other) prompt = me.ready ? 'You’re ready. Waiting for a friend to join…' : 'Share the room code with a friend.'
+  else if (!other.connected) prompt = 'Waiting for ' + name + ' to reconnect…'
+  else if (!other.camera) prompt = 'Waiting for ' + name + ' to turn on their camera…'
+  if (!tracking) prompt = cameraStatus
+  else if (!me.camera) prompt = 'Waiting for camera confirmation. Keep this tab open.'
+  return (
+    <div>
+      <b>{state.players.filter(p => p.ready).length} / 2 ready</b>
+      <p>{prompt}</p>
+      {error && <p role="alert">{error}</p>}
+      <button className="btn-neon green" disabled={pending || !available} onClick={confirm}>
+        {pending ? 'Confirming…' : !available ? 'Camera setup' : me.ready ? 'Cancel ready' : rematch ? 'Rematch' : 'Ready'}
+      </button>
+    </div>
+  )
+}
+
+export function Arena({ match, state: s, tracking, cameraStatus }: ArenaProps) {
   const { socket, seat, connected, now, locked } = match
   const me = s.players[seat],
     score = s.scores[s.innings],
@@ -38,16 +83,12 @@ export function Arena({ match, state: s, tracking }: { match: ReturnType<typeof 
           'Reconnecting…'
         ) : (
           <>
-            {s.phase === 'lobby' && (
-              <p>
-                {s.players.length === 1 ? 'Waiting for a friend…' : 'Check your gesture, then ready up.'}
-              </p>
-            )}
             {s.phase === 'toss' && (
               <>
                 <h3>{s.players[s.toss].name} won the toss</h3>
                 {seat === s.toss ? (
                   <div className="controls">
+                    <span>Choose how to start</span>
                     {(['bat', 'bowl'] as const).map((r) => (
                       <button className="btn-neon" key={r} onClick={() => socket.emit('choose', r)}>
                         {r}
@@ -112,13 +153,7 @@ export function Arena({ match, state: s, tracking }: { match: ReturnType<typeof 
               </>
             )}
             {canReady && (
-              <button
-                className="btn-neon green"
-                disabled={!me.camera || !tracking}
-                onClick={() => socket.emit('ready', !me.ready)}
-              >
-                {me.ready ? 'Unready' : finished ? 'Rematch' : 'Ready'}
-              </button>
+              <ReadyPanel match={match} state={s} tracking={tracking} cameraStatus={cameraStatus} />
             )}
           </>
         )}

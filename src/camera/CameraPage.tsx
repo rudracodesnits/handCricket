@@ -122,7 +122,7 @@ export default function CameraPage({ online, back }: { online: boolean; back: ()
             !s &&
             ' Joining shares video in the lobby, toss, scored reveals, break and results. Gestures stay private during play.'}
         </p>
-        {s && <Arena match={match} state={s} tracking={camera.tracking} />}
+        {s && <Arena match={match} state={s} tracking={camera.tracking} cameraStatus={camera.status} />}
         <div className={online ? 'panels' : 'practice'}>
           <section className="glass-card">
             {s && <Label player={s.players[seat]} role={role(seat)} />}

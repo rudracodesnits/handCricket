@@ -52,7 +52,7 @@ export interface Incoming {
   leave: () => void
   clock: (callback: (now: number) => void) => void
   camera: (enabled: boolean) => void
-  ready: (enabled: boolean) => void
+  ready: (enabled: boolean, reply: (accepted: boolean) => void) => void
   choose: (role: 'bat' | 'bowl') => void
   fist: (round: string, neutral: boolean) => void
   lock: (round: string, value: number) => void

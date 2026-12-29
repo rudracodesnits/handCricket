@@ -156,7 +156,14 @@ export function createServer(port: number, host?: string) {
         return true
       }),
     )
-    socket.on('ready', (v) => update((r) => r.ready(index, v)))
+    socket.on('ready', (value, reply) => {
+      const r = member()
+      if (!r) return
+      const accepted = r.ready(index, value)
+      if (accepted) r.send()
+      else socket.emit('state', r.state)
+      if (typeof reply === 'function') reply(accepted)
+    })
     socket.on('choose', (role) => update((r) => r.choose(index, role)))
     socket.on('fist', (id, v) => update((r) => r.fist(index, id, v)))
     socket.on('lock', (id, v) => update((r) => r.lock(index, id, v)))

@@ -48,10 +48,15 @@ test('real sockets, membership, hidden locks, replay and reconnect', { timeout: 
   assert.match(await problem(c.socket), /full/)
   c.socket.emit('enter', { token: 'wrong', code })
   assert.match(await problem(c.socket), /expired/)
-  for (const p of [a, b]) {
-    p.socket.emit('camera', true)
-    p.socket.emit('ready', true)
-  }
+  assert.equal(await a.socket.emitWithAck('ready', true), false)
+  for (const p of [a, b]) p.socket.emit('camera', true)
+  assert.equal(await a.socket.emitWithAck('ready', true), true)
+  await b.until(s => s.players[0].ready && s.players[1].camera)
+  b.socket.emit('camera', false)
+  const interrupted = await a.until(s => !s.players[1].camera && s.players[0].ready)
+  assert.ok(interrupted.players[0].ready)
+  b.socket.emit('camera', true)
+  assert.equal(await b.socket.emitWithAck('ready', true), true)
   const { toss } = await a.until((s) => s.phase === 'toss')
   ;[a, b][toss].socket.emit('choose', toss ? 'bowl' : 'bat')
   async function begin() {
@@ -86,7 +91,7 @@ test('real sockets, membership, hidden locks, replay and reconnect', { timeout: 
   // Finish the match from the restored seat, including a ten-wicket innings.
   a = c
   a.socket.emit('camera', true)
-  for (const p of [a, b]) p.socket.emit('ready', true)
+  for (const p of [a, b]) assert.ok(await p.socket.emitWithAck('ready', true))
   for (let i = 0; i < 10; i++) {
     const id = await begin()
     a.socket.emit('lock', id, 3)
@@ -97,7 +102,7 @@ test('real sockets, membership, hidden locks, replay and reconnect', { timeout: 
   await Promise.all([a, b].map((p) => p.until((s) => s.phase === 'complete')))
   assert.equal(b.get().message, 'B wins!')
   assert.equal(b.get().scores[1].runs, 6)
-  for (const p of [a, b]) p.socket.emit('ready', true)
+  for (const p of [a, b]) assert.ok(await p.socket.emitWithAck('ready', true))
   await Promise.all([a, b].map((p) => p.until((s) => s.phase === 'toss')))
   assert.deepEqual(a.get(), b.get())
   assert.equal(a.get().scores[0].balls.length, 0)

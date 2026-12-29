@@ -40,13 +40,17 @@ export class Match {
   }
   pause(reason: string) {
     const s = this.state
+    // Before a toss, a tab switch or camera retry only affects that seat.
+    if (s.phase === 'lobby' || s.phase === 'complete' || s.phase === 'paused') {
+      for (const p of s.players) if (!p.connected || !p.camera) p.ready = false
+      return
+    }
     s.players.forEach((p) => {
       p.ready = false
       p.neutral = false
     })
     this.choices.clear()
-    if (s.phase === 'lobby' || s.phase === 'complete') return
-    if (s.phase !== 'paused') this.resume = s.batter < 0 ? 'toss' : 'prepare'
+    this.resume = s.batter < 0 ? 'toss' : 'prepare'
     this.phase('paused', reason)
   }
   ready(i: number, value: boolean) {

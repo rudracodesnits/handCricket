@@ -108,10 +108,14 @@ test('two browsers negotiate, gate video and score together', async ({ browser }
       .toBeGreaterThan(0)
     await expect.poll(() => remoteIsBlack(p)).toBe(false)
     const ready = p.getByRole('button', { name: 'Ready', exact: true })
-    await expect(ready).toBeDisabled()
+    await expect(p.getByRole('button', {name: 'Camera setup', exact:true})).toBeDisabled()
     await p.evaluate(() => window.dispatchEvent(new Event('model-ready')))
     await expect(p.getByText('Camera active')).toBeVisible()
     await ready.click()
+    if (p === a) {
+      await expect(p.getByText('1 / 2 ready')).toBeVisible()
+      await expect(b.getByText('1 / 2 ready')).toBeVisible()
+    }
   }
   await a.getByText(/won the toss/).waitFor()
   const alice = (await a.getByText(/won the toss/).innerText()).includes('Alice')
@@ -199,5 +203,34 @@ test('responsive invitation setup', async ({ page }) => {
     await page.setViewportSize({ width, height })
     await expect(page.getByText('Join room')).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  }
+})
+
+test('real model startup, touch Ready and toss', async ({ browser }) => {
+  const host = await browser.newPage()
+  const guest = await browser.newPage({ hasTouch: true, viewport: { width: 390, height: 844 } })
+  try {
+    await host.goto('/')
+    await host.getByText('Online Camera Multiplayer').click()
+    await host.getByPlaceholder('Your name').fill('First')
+    await host.getByText('Create private room').click()
+    const code = await host.locator('b.font-orbitron').innerText()
+    await guest.goto('/?room=' + code)
+    await guest.getByPlaceholder('Your name').fill('Second')
+    await guest.getByText('Join room').tap()
+    for (const page of [host, guest]) {
+      await expect(page.getByRole('button', { name: 'Ready', exact: true })).toBeEnabled({ timeout: 25000 })
+    }
+    await guest.getByRole('button', { name: 'Ready', exact: true }).tap()
+    await expect(host.getByText('1 / 2 ready')).toBeVisible()
+    await host.getByRole('button', { name: 'Ready', exact: true }).click()
+    for (const page of [host, guest]) await expect(page.getByText(/won the toss/)).toBeVisible()
+    const winner = (await host.getByText(/won the toss/).innerText()).includes('First') ? host : guest
+    await winner.getByRole('button', { name: /^bat$/i }).click()
+    for (const page of [host, guest]) await expect(page.getByText(/Return to fist/)).toBeVisible()
+    await host.getByText('Leave room').click()
+  } finally {
+    await guest.close()
+    await host.close()
   }
 })
