@@ -47,6 +47,7 @@ export type Signal = {
 }
 export type Session = { code: string; token: string; seat: number }
 export interface Incoming {
+  ice: (reply:(servers:RTCIceServer[])=>void)=>void
   enter: (request: { name?: string; code?: string; token?: string }) => void
   leave: () => void
   clock: (callback: (now: number) => void) => void

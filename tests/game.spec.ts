@@ -58,6 +58,7 @@ test('two browsers negotiate, gate video and score together', async ({ browser }
   for (const [i, p] of players.entries()) {
     p.on('pageerror', (e) => console.error(e))
     await p.addInitScript(() => {
+      if (!window.RTCPeerConnection) return
       const original = RTCPeerConnection.prototype.addTrack
       RTCPeerConnection.prototype.addTrack = function (track, ...streams) {
         Object.defineProperty(window, 'outgoing', { configurable: true, value: track })
@@ -65,7 +66,7 @@ test('two browsers negotiate, gate video and score together', async ({ browser }
       }
     })
     // Replace only detector output in the test browser. The actual video tracks and sockets remain in use.
-    await p.route('**/src/camera/tracker.ts*', (route) =>
+    await p.route(/\/(src\/camera\/tracker\.ts|assets\/tracker-[\w-]+\.js)(\?.*)?$/, (route) =>
       route.fulfill({
         contentType: 'text/javascript',
         body: `
@@ -76,13 +77,18 @@ test('two browsers negotiate, gate video and score together', async ({ browser }
  }`,
       }),
     )
-    await p.goto('/')
-    await p.getByText('Online Camera Multiplayer').click()
+    if (!i) {
+      await p.goto('/')
+      await p.getByText('Online Camera Multiplayer').click()
+    } else {
+      await a.getByText('Create private room').click()
+      const code = await a.locator('b.font-orbitron').innerText()
+      await b.goto('/?room=' + code)
+      await expect(b.getByPlaceholder('6 characters')).toHaveValue(code)
+    }
     await p.getByPlaceholder('Your name').fill(i ? 'Bob' : 'Alice')
     await expect(p.getByText('Camera active')).toBeVisible()
   }
-  await a.getByText('Create private room').click()
-  await b.getByPlaceholder('6 characters').fill(await a.locator('b.font-orbitron').innerText())
   await b.getByText('Join room').click()
   for (const p of players) {
     await expect(p.getByText('Connected', { exact: true })).toBeVisible({ timeout: 15000 })
@@ -133,8 +139,54 @@ test('two browsers negotiate, gate video and score together', async ({ browser }
       await gesture(p, 0)
     }
   }
+  const full = process.env.TEST_FULL_MATCH === '1'
+  if (full) {
+    test.setTimeout(160000)
+    // Exercise the local-camera fallback after the reconnect.
+    await b.addInitScript(() => Object.defineProperty(window, 'RTCPeerConnection', { value: undefined }))
+  }
   await b.reload()
   await expect(b.getByTestId('score')).toHaveText('4 / 1')
   await expect(a.getByText(/Paused/)).toBeVisible()
+  if (full) {
+    await expect(b.getByText(/Opponent video is offline/)).toBeVisible()
+    for (const p of players) await p.getByRole('button', { name: 'Ready', exact: true }).click()
+    for (let i = 2; i <= 11; i++) {
+      await Promise.all(
+        players.map((p) =>
+          p.waitForFunction(() => document.querySelector('.count')?.textContent === 'SHOW!', undefined, {
+            timeout: 15000,
+            polling: 30,
+          }),
+        ),
+      )
+      await Promise.all([gesture(a, 2), gesture(b, i === 11 ? 6 : 2)])
+      for (const p of players) {
+        await expect(p.getByTestId('score')).toHaveText(i === 11 ? '6 / 0' : '4 / ' + i)
+        await gesture(p, 0)
+      }
+    }
+    for (const p of players) {
+      await expect(p.getByText('Bob wins!')).toBeVisible()
+      await p.getByRole('button', { name: /rematch/i }).click()
+    }
+    for (const p of players) await expect(p.getByText(/won the toss/)).toBeVisible()
+  }
   for (const p of players) await p.close()
+})
+
+test('responsive invitation setup', async ({ page }) => {
+  await page.goto('/?room=ABC123')
+  await expect(page.getByPlaceholder('6 characters')).toHaveValue('ABC123')
+  for (const [width, height] of [
+    [360, 800],
+    [390, 844],
+    [412, 915],
+    [768, 1024],
+    [844, 390],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await expect(page.getByText('Join room')).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  }
 })

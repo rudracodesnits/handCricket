@@ -6,7 +6,6 @@ import { Guide, Preview } from './Preview'
 import { Arena } from './Arena'
 import { useCamera } from './useCamera'
 import { useMatch } from './useMatch'
-import { hasTurn } from './peer'
 import './camera.css'
 
 function Label({ player, role }: { player?: Player; role: string }) {
@@ -127,13 +126,12 @@ export default function CameraPage({ online, back }: { online: boolean; back: ()
                 <p>{video.status}</p>
                 {video.status === 'Video unavailable' && (
                   <>
-                    <p>Check network access and TURN settings.</p>
+                    <p>Opponent video is offline. Keep playing with your camera or retry video.</p>
                     <button className="minor" onClick={() => socket.emit('relink')}>
                       Retry video
                     </button>
                   </>
                 )}
-                {!hasTurn && <small>Direct connections only · No TURN relay configured</small>}
               </section>
             ) : (
               <section className="glass-card join">

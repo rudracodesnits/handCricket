@@ -104,3 +104,42 @@ test('real sockets, membership, hidden locks, replay and reconnect', { timeout: 
   c.socket.emit('leave')
   assert.match(await problem(b.socket), /left/)
 })
+
+test('same-origin transport, fallback, health and missing assets', async (t) => {
+  const server = createServer(0)
+  t.after(() => server.stop())
+  const address = server.io.httpServer.address()
+  if (!address || typeof address === 'string') throw Error('Missing port')
+  const base = 'http://127.0.0.1:' + address.port
+  assert.deepEqual(await (await fetch(base + '/health')).json(), { ok: true })
+  for (const path of [
+    '/models/missing.task',
+    '/vision-wasm/missing.wasm',
+    '/api/unknown',
+    '/assets/missing.js',
+  ]) {
+    assert.equal((await fetch(base + path)).status, 404)
+  }
+  const denied = await fetch(base + '/socket.io/?EIO=4&transport=polling', {
+    headers: { Origin: 'https://example.org' },
+  })
+  assert.equal(denied.status, 403)
+  for (const transport of ['polling', 'websocket']) {
+    const client: Client = io(base, {
+      transports: [transport],
+      extraHeaders: { Origin: base },
+      reconnection: false,
+    })
+    t.after(() => {
+      client.disconnect()
+    })
+    await new Promise<void>((resolve, reject) =>
+      client.once('connect', resolve).once('connect_error', reject),
+    )
+    assert.equal(client.io.engine.transport.name, transport)
+    const denied = new Promise<string>((resolve) => client.once('problem', resolve))
+    client.emit('ice', () => assert.fail('Unexpected relay access'))
+    assert.match(await denied, /Join/)
+    client.disconnect()
+  }
+})

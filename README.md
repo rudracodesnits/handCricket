@@ -48,11 +48,32 @@ npm start
 
 Stop any dev server before the browser suite. Node tests use geometric fixtures, match simulations and real Socket.IO connections on an ephemeral port. Chromium tests use fake video devices, load the real model in practice and inject detector results only in the multiplayer test. Production has no manual gesture path. Test with real hands, lighting and network conditions before rollout.
 
-## Hosting and network configuration
+## Deploy on Render
 
-Serve dist/ from the site root with HTTPS, including .task files and .wasm with application/wasm MIME type. Run `npm start` from the project root with production dependencies and dist-server/ available. Set PORT in the server environment if needed. Reverse proxy /socket.io/ on the same origin to this long-running Node process including polling, WebSocket upgrades and generous idle timeouts. Static-only hosting cannot run matches. Keep one instance since rooms and timers live in memory. Restarting loses all sessions. Before scaling, move room state and timers to coordinated storage and use a suitable Socket.IO adapter.
+The production Node process serves dist/, /health, and Socket.IO on one port. Run from the repository root. The [Render Blueprint](render.yaml) uses one Free Node web service in Singapore with Node 22.13 or newer within 22.x. Render supplies PORT and RENDER_EXTERNAL_URL. NPM_CONFIG_INCLUDE=dev makes TypeScript and Vite available during installation.
 
-Copy .env.example to .env.local before development or building. Set VITE_STUN_URL to a STUN URI and VITE_TURN_URL to comma-separated TURN URIs from your relay provider, including a TLS option for restrictive networks. Supply VITE_TURN_USERNAME and VITE_TURN_CREDENTIAL for temporary testing. Restart Vite or rebuild after changes. All VITE_ values are browser-visible. Never embed permanent credentials. For public deployments provision renewable, short-lived TURN credentials through a trusted backend and adapt src/camera/peer.ts to fetch them before negotiation. Without TURN, peer video may fail across NATs or firewalls.
+1. Push the deployment commit to main in [rudracodesnits/handCricket](https://github.com/rudracodesnits/handCricket). Grant Render access to this repository in your GitHub account.
+2. Open the [Render Dashboard](https://dashboard.render.com/), choose **New → Blueprint**, connect the repository, select main and use render.yaml at the repository root. Name the Blueprint hand-cricket. Review that the service is Free before applying. Stop if billing or a paid upgrade is required.
+3. The equivalent manual Web Service uses name hand-cricket, Node runtime, Singapore, branch main, root directory blank, Free plan, one instance, build command `npm ci && npm run build`, start command `npm start`, health check /health, NODE_VERSION set to `>=22.13.0 <23` and NPM_CONFIG_INCLUDE set to `dev`. No other variables are needed for direct video. Never set a fixed Render port.
+4. Once Live, open the assigned HTTPS address and check /health for `{"ok":true}`. Use [the phone checklist](REAL_DEVICE_TEST.md). Future pushes to main trigger deployment with default automatic deploys. Allow matches to finish before deploying.
+5. For a custom domain, set PUBLIC_ORIGIN to the exact HTTPS origin without a trailing slash. Use only that hostname. For other hosts terminate TLS at a trusted reverse proxy, forward polling and WebSocket upgrades on /socket.io/, and set PUBLIC_ORIGIN explicitly.
+
+See [Render Free limits](https://render.com/docs/free) and [WebSockets](https://render.com/docs/websocket). Idle free services can spin down after 15 minutes. Give the first page load about a minute. The workspace shares 750 free hours per month and other usage limits apply. No keep-alive traffic is needed. Rooms and throttles live in memory. Restarts and redeploys lose all sessions. Scaling requires shared state and coordinated room timers.
+
+### Optional relay
+
+The default free STUN URI is `stun:stun.cloudflare.com:3478`. Override with VITE_STUN_URL at build time if necessary. Direct video may fail across restrictive networks. Both users can still play with local tracking and server scoring.
+
+TURN is disabled by default. [Cloudflare pricing](https://developers.cloudflare.com/realtime/turn/faq/) includes a usage allowance and potential overage charges. Only configure a relay if account terms and spending limits are acceptable. No billing is enabled by this project.
+
+1. In Cloudflare Realtime TURN, create a [TURN key and its associated API token](https://developers.cloudflare.com/realtime/turn/generate-credentials/). Do not use a global account API key.
+2. In the Render service Environment settings, add TURN_KEY_ID and TURN_KEY_API_TOKEN as server secrets and redeploy. Never prefix secrets with VITE_. For local testing export the two variables to the Node process. Node does not read Vite's .env.local.
+3. Each connected seat in a two-player room may request credentials via the rate-limited ice socket event. The server requests a 30-minute lifetime, caches per seat for 25 minutes, and sends only temporary relay settings to that seat. Retry video to renegotiate. For a relay field test confirm a selected relay candidate in browser WebRTC diagnostics. A connected video alone does not prove relay use.
+4. Monitor provider usage. Rooms are open to anyone with the link and anyone can create a room. Rate limits do not establish friend identity. Revoke the provider key and remove both variables to disable further issuance.
+
+### Production checks
+
+After building, run `TEST_PRODUCTION=1 TEST_FULL_MATCH=1 npm run test:browser` with port 3001 free. To check an authorized deployment use `TEST_URL=https://YOUR-HOST TEST_FULL_MATCH=1 npm run test:browser`. These tests use simulated cameras in isolated Chromium sessions and intercept detector code only in the multiplayer test browser. The full match check deliberately removes WebRTC from one browser after a reload.
 
 ## Recovery and limits
 

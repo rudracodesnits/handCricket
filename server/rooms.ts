@@ -1,9 +1,17 @@
+import { createServer as httpServer } from 'node:http'
+import { serve, originPolicy } from './http.ts'
+import { relay } from './ice.ts'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { Server, type Socket } from 'socket.io'
 import type { Incoming, Outgoing } from '../shared/protocol.ts'
 import { Match } from './match.ts'
 type Peer = Socket<Incoming, Outgoing>
-type Seat = { token: string; socket?: Peer; lost: number }
+type Seat = {
+  token: string
+  socket?: Peer
+  lost: number
+  ice?: { expires: number; result: Promise<RTCIceServer[]> }
+}
 class Room extends Match {
   seats: Seat[] = []
   created = Date.now()
@@ -11,19 +19,41 @@ class Room extends Match {
     for (const seat of this.seats) seat.socket?.emit('state', this.state)
   }
 }
-export function createServer(port: number) {
-  const io = new Server<Incoming, Outgoing>(port, {
+export function createServer(port: number, host?: string) {
+  const allowed = originPolicy()
+  const http = httpServer(serve)
+  const io = new Server<Incoming, Outgoing>(http, {
+    serveClient: false,
+    allowRequest: (req, done) => done(null, allowed(req)),
     maxHttpBufferSize: 32000,
     pingTimeout: 10000,
     pingInterval: 8000,
   })
+  if (host) http.listen(port, host)
+  else http.listen(port)
+  const limits = new Map<string, { until: number; hits: number }>()
+  function allowedAttempt(key: string, max: number) {
+    const now = Date.now()
+    let bucket = limits.get(key)
+    if (!bucket || bucket.until <= now) {
+      if (limits.size >= 10000) return false
+      bucket = { until: now + 60000, hits: 0 }
+      limits.set(key, bucket)
+    }
+    return ++bucket.hits <= max
+  }
   const rooms = new Map<string, Room>()
   function close(room: Room, reason: string) {
     rooms.delete(room.state.code)
     for (const seat of room.seats) seat.socket?.emit('problem', reason, true)
   }
+  let sweep = 0
   const timer = setInterval(() => {
     const now = Date.now()
+    if (now >= sweep) {
+      for (const [key, bucket] of limits) if (now >= bucket.until) limits.delete(key)
+      sweep = now + 60000
+    }
     for (const room of rooms.values()) {
       if (
         now - room.created > 4 * 3600000 ||
@@ -36,6 +66,9 @@ export function createServer(port: number) {
   }, 25)
   io.engine.on('close', () => clearInterval(timer))
   io.on('connection', (socket) => {
+    const forwarded = process.env.RENDER && socket.handshake.headers['x-forwarded-for']
+    const ip =
+      (typeof forwarded === 'string' && forwarded.split(',').at(-1)?.trim()) || socket.handshake.address
     let room: Room | undefined,
       index = -1,
       start = 0,
@@ -63,6 +96,7 @@ export function createServer(port: number) {
     })
     socket.on('enter', (request) => {
       const reject = (msg: string) => socket.emit('problem', msg, false)
+      if (!allowedAttempt('join:' + ip, 40)) return reject('Too many attempts. Retry in one minute.')
       if (member()) return reject('Already in a room.')
       if (!request || typeof request !== 'object') return reject('Invalid request.')
       const { code, name, token } = request
@@ -83,6 +117,8 @@ export function createServer(port: number) {
           return reject('Enter a nickname (1–20 characters).')
         if (code && !target) return reject('Room not found.')
         if (!target) {
+          if (!allowedAttempt('create:' + ip, 8))
+            return reject('Room limit reached. Retry in one minute.')
           if (rooms.size >= 2000) return reject('Server busy. Try again later.')
           let id: string
           do {
@@ -124,6 +160,23 @@ export function createServer(port: number) {
     socket.on('choose', (role) => update((r) => r.choose(index, role)))
     socket.on('fist', (id, v) => update((r) => r.fist(index, id, v)))
     socket.on('lock', (id, v) => update((r) => r.lock(index, id, v)))
+    socket.on('ice', async (callback) => {
+      const r = member()
+      if (typeof callback !== 'function') return
+      if (
+        !r ||
+        r.seats.length !== 2 ||
+        !r.seats.every((s) => s.socket?.connected) ||
+        !allowedAttempt('ice:' + ip, 20)
+      )
+        return callback([])
+      const seat = r.seats[index]
+      if (!seat.ice || seat.ice.expires <= Date.now()) {
+        seat.ice = { expires: Date.now() + 1500000, result: relay().catch(() => []) }
+      }
+      const result = await seat.ice.result
+      if (member() === r && r.seats.every((s) => s.socket?.connected)) callback(result)
+    })
     socket.on('signal', (data) => {
       const r = member()
       if (!r || data?.link !== r.state.link) return
@@ -158,6 +211,8 @@ export function createServer(port: number) {
     io,
     stop: async () => {
       clearInterval(timer)
+      rooms.clear()
+      limits.clear()
       await io.close()
     },
   }

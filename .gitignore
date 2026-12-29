@@ -6,3 +6,8 @@ dist-server/
 test-results/
 playwright-report/
 public/vision-wasm/
+.env.*
+!.env.example
+*.pem
+*.key
+*.log

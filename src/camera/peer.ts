@@ -7,19 +7,11 @@ import {
   type Signal,
 } from '../../shared/protocol'
 export type Client = Socket<Outgoing, Incoming>
-const turn = import.meta.env.VITE_TURN_URL
-export const hasTurn = Boolean(turn)
-const iceServers: RTCIceServer[] = []
-if (import.meta.env.VITE_STUN_URL) iceServers.push({ urls: import.meta.env.VITE_STUN_URL })
-if (turn)
-  iceServers.push({
-    urls: turn.split(','),
-    username: import.meta.env.VITE_TURN_USERNAME,
-    credential: import.meta.env.VITE_TURN_CREDENTIAL,
-  })
+const stun = import.meta.env.VITE_STUN_URL || 'stun:stun.cloudflare.com:3478'
 
 export function videoLink(socket: Client, display: (status: string, stream?: MediaStream) => void) {
   let peer: RTCPeerConnection | undefined, out: MediaStreamTrack | undefined
+  let configured = Promise.resolve()
   let link = '',
     timer = 0,
     retries = 0
@@ -45,6 +37,8 @@ export function videoLink(socket: Client, display: (status: string, stream?: Med
     if (!pc || data.link !== link) return
     try {
       if (data.description) {
+        await configured
+        if (peer !== pc) return
         await pc.setRemoteDescription(data.description)
         if (pc !== peer) return
         for (const c of pending.splice(0)) await pc.addIceCandidate(c)
@@ -71,7 +65,18 @@ export function videoLink(socket: Client, display: (status: string, stream?: Med
     }
     close()
     try {
-      const pc = new RTCPeerConnection({ iceServers })
+      const pc = new RTCPeerConnection({ iceServers: [{ urls: stun }] })
+      configured = new Promise<void>((resolve) => {
+        socket.timeout(6000).emit('ice', (error, servers) => {
+          try {
+            if (!error && peer === pc && servers.length)
+              pc.setConfiguration({ iceServers: [{ urls: stun }, ...servers] })
+          } catch {
+            /* Keep direct video available if relay configuration fails. */
+          }
+          resolve()
+        })
+      })
       peer = pc
       link = s.link
       // Never attach the inference track. Disabled video clones transmit black frames.
@@ -105,8 +110,8 @@ export function videoLink(socket: Client, display: (status: string, stream?: Med
         if (e.candidate && pc === peer) socket.emit('signal', { link, candidate: e.candidate.toJSON() })
       }
       if (!seat)
-        void pc
-          .createOffer()
+        void configured
+          .then(() => pc.createOffer())
           .then(async (offer) => {
             await pc.setLocalDescription(offer)
             if (pc === peer) socket.emit('signal', { link, description: pc.localDescription!.toJSON() })
